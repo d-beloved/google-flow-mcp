@@ -144,7 +144,11 @@ async function runBatch(state) {
           r = await handleDownloadLatest({ media_id: mediaId, size, project_name: state.project_name, ...(state.project_id ? { project_id: state.project_id } : {}) });
           if (r.downloads?.length) { item.size_used = size; break; }
         }
-        result = { media_ids: [mediaId], downloads: r?.downloads || [], download_errors: r?.errors };
+        if (!r?.downloads?.length) {
+          const why = (r?.errors || []).map(e => e.error || e).join('; ') || 'no file saved';
+          throw new FlowError(ErrorCodes.DOWNLOAD_FAILED, `Re-download of ${item.from_label || item.label} failed: ${why}`);
+        }
+        result = { media_ids: [mediaId], downloads: r.downloads, download_errors: r.errors };
       } else if (item.type === 'upload') {
         const page = getPage();
         await ensureProjectInContext(page, { name: state.project_name, project_id: state.project_id || undefined });
