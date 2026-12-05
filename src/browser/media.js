@@ -1,3 +1,4 @@
+import { dismissAnnouncements } from './popups.js';
 // Media tiles and downloads in a Flow project (verified 2026-10-21).
 //
 //   flow-grid-tile-container[role=group][aria-label="<title>"]  (right-click → menu)
@@ -422,6 +423,7 @@ export async function animateFromTile(page, { id, title }) {
   let item = null;
   let m = null;
   for (let attempt = 1; attempt <= 4 && !item; attempt++) {
+    await dismissAnnouncements(page);
     await page.keyboard.press('Escape').catch(() => {});
     await page.mouse.move(8, 8).catch(() => {});
     await page.waitForTimeout(400 * attempt);

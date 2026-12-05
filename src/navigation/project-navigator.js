@@ -1,3 +1,4 @@
+import { dismissAnnouncements } from '../browser/popups.js';
 // Project navigation for Google Flow (flow.google.com), verified 2026-10-21.
 //
 // Home page (https://flow.google.com/):
@@ -206,6 +207,7 @@ export async function createNewProject(page, name, campaign) {
  */
 export async function ensureProjectInContext(page, context = {}) {
   const { name, campaign, forceNew, project_id: projectId } = context;
+  await dismissAnnouncements(page);
   const currentId = extractProjectId(page.url());
 
   if (forceNew) return createNewProject(page, name, campaign);
