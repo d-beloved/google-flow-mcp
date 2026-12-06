@@ -393,7 +393,11 @@ async function openSettingsPanel(page) {
 async function pickToggle(page, label) {
   const btn = page.locator(`${OVERLAY} button[role="radio"]`)
     .filter({ hasText: new RegExp(`${escapeRe(label)}(\\s|$)`) }).first();
-  if (!(await waitVisible(btn, 3000))) return false;
+  if (!(await waitVisible(btn, 3000))) {
+    const avail = await page.locator(`${OVERLAY} button[role="radio"], ${OVERLAY} [role="tab"], ${OVERLAY} button`).allTextContents().catch(() => []);
+    logger.warn('Toggle not found', { label, available: avail.map(t => t.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 40) });
+    return false;
+  }
   if ((await btn.getAttribute('aria-checked')) !== 'true') {
     logger.info(`Selecting "${label}"`);
     await btn.click();
@@ -440,6 +444,39 @@ async function readPanelModel(page) {
   return normalizeLabel(await page.locator(`${OVERLAY} ${MODEL_TRIGGER}`).first().textContent({ timeout: 3000 }).catch(() => ''));
 }
 
+
+// Dec 2026 Flow UI: aspect ratio moved from radio buttons to a dropdown whose
+// button reads e.g. "9:16 arrow_drop_down". Open it and pick the menu item.
+async function pickRatioDropdown(page, ratio) {
+  const ratioRe = /^\s*\d+:\d+/;
+  const btns = page.locator(`${OVERLAY} button`);
+  const n = await btns.count().catch(() => 0);
+  let trigger = null;
+  for (let i = 0; i < n; i++) {
+    const t = ((await btns.nth(i).textContent().catch(() => '')) || '').trim();
+    if (ratioRe.test(t) && /arrow_drop_down/.test(t)) { trigger = btns.nth(i); break; }
+  }
+  if (!trigger) return false;
+  const cur = ((await trigger.textContent()) || '').replace('arrow_drop_down', '').trim();
+  if (cur === ratio) { logger.info(`Ratio "${ratio}" already selected`); return true; }
+  logger.info(`Changing ratio from "${cur}" to "${ratio}"`);
+  await trigger.click();
+  const items = page.locator('[role="menuitem"], [role="option"], [role="menuitemradio"]');
+  await waitVisible(items.first(), 3000);
+  const labels = await items.allTextContents().catch(() => []);
+  const idx = labels.findIndex(t => new RegExp(`(^|\\s)${escapeRe(ratio)}(\\s|$)`).test(t.replace(/\s+/g, ' ').trim()));
+  if (idx === -1) {
+    await page.keyboard.press('Escape');
+    logger.warn('Ratio not in menu', { requested: ratio, available: labels.map(t => t.replace(/\s+/g, ' ').trim()) });
+    return false;
+  }
+  await items.nth(idx).click();
+  await page.waitForTimeout(400);
+  await openSettingsPanel(page);
+  const after = await page.locator(`${OVERLAY} button`).allTextContents().catch(() => []);
+  return after.some(t => t.trim().startsWith(ratio) && /arrow_drop_down/.test(t));
+}
+
 export async function configureGenerationUI(options = {}) {
   // videoInput: "Frames" | "Ingredients"; resolution: "720p" | "360p" (video only)
   const { mode, ratio, model, quantity, duration, videoInput, resolution } = options;
@@ -469,8 +506,9 @@ export async function configureGenerationUI(options = {}) {
   }
 
   // 3. Ratio, quantity, duration.
-  if (ratio && !(await pickToggle(page, ratio))) {
-    logger.warn(`Could not select ratio ${ratio}`);
+  if (ratio && !(await pickToggle(page, ratio)) && !(await pickRatioDropdown(page, ratio))) {
+    await takeScreenshot(page, 'configure-ui-ratio-failed');
+    throw new FlowError(ErrorCodes.UNKNOWN_UI_CHANGE, `Could not select ratio ${ratio}.`);
   }
   if (quantity && !(await pickToggle(page, `x${quantity}`))) {
     logger.warn(`Could not select quantity x${quantity}`);
