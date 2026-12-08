@@ -302,6 +302,12 @@ export async function handleBatchStart(args = {}) {
     const f = path.isAbsolute(args.file) ? args.file : path.join(getFlowHome(), args.file);
     manifest = JSON.parse(fs.readFileSync(f, 'utf-8'));
   }
+  // A chain file { "chain": ["a.json", "b.json", ...] } runs those manifests one
+  // after another (each starts when the previous one finishes).
+  if (Array.isArray(manifest?.chain) && manifest.chain.length) {
+    const [first, ...rest] = manifest.chain;
+    return handleBatchStart({ ...args, file: first, manifest: undefined, then: rest });
+  }
   if (!manifest?.items?.length) throw new FlowError(ErrorCodes.INVALID_PARAMS, 'Manifest has no items.');
   for (const running of batches.values()) {
     if (running.status === 'running') throw new FlowError(ErrorCodes.JOB_IN_PROGRESS, `Batch ${running.id} is still running.`);
@@ -322,10 +328,18 @@ export async function handleBatchStart(args = {}) {
     items,
     created_at: new Date().toISOString(),
     status: 'queued',
+    then: Array.isArray(args.then) ? args.then : [],
   };
   batches.set(state.id, state);
   save(state);
-  runBatch(state).catch(e => {
+  runBatch(state).then(() => {
+    if (state.status !== 'finished' || !state.then?.length) return;
+    const [next, ...rest] = state.then;
+    logger.info('Chain: starting next manifest', { after: state.id, next, left: rest.length });
+    handleBatchStart({ file: next, then: rest })
+      .then(r => { state.next_batch = r.batch_id; save(state); })
+      .catch(e => logger.error('Chain: next manifest failed to start', { next, error: e.message }));
+  }).catch(e => {
     state.status = 'crashed';
     state.error = e.message;
     save(state);
