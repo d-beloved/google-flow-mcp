@@ -11,7 +11,7 @@ Run tools from `outputs/`, e.g. `python3 ../tools/queue.py status`.
 
 ## Credits
 - 50 a day, only if a clip was made the day before. Never let a day pass without one clip.
-- 4s = 7, 6s = 10. Images are free. Reserve: see queue.json reserve_left.
+- Since Dec 9 2026: Veo 3.1 - Lite, 8s, 10 credits (default for clips; mute its audio). Omni 1.2 Flash: 4s only, 12 credits, blocks more (kids). Images are free. Reserve: see queue.json reserve_left.
 
 ## Stills
 - Several manifests back to back: a chain file `{"chain": ["outputs/manifests/a.json", ...]}` passed to flow_batch_start.

@@ -9,7 +9,7 @@ Run from the outputs/ folder:
 """
 import json, sys, os, shutil, datetime, re
 Q = 'queue/queue.json'
-COST = {4: 7, 6: 10, 8: 13}
+COST = {4: 12, 6: 10, 8: 10}  # Dec 2026: Omni 1.2 Flash 4s = 12; Veo 3.1 - Lite 8s = 10
 
 def load(): return json.load(open(Q))
 def save(q): json.dump(q, open(Q, 'w'), indent=1)
