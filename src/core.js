@@ -106,7 +106,7 @@ export const TOOL_DEFINITIONS = [
       type: 'object',
       properties: {
         prompt: { type: 'string', description: 'The text prompt for video generation.' },
-        model: { type: 'string', description: 'Veo 3.1 - Fast (default), Veo 3.1 - Quality, Veo 3.1 - Lite, or Omni 1.1 Flash. Shortcuts: fast, quality, lite, flash.', default: 'Veo 3.1 - Fast' },
+        model: { type: 'string', description: 'Veo 3.1 - Fast (default), Veo 3.1 - Quality, Veo 3.1 - Lite, or Omni 1.2 Flash. Shortcuts: fast, quality, lite, flash.', default: 'Veo 3.1 - Fast' },
         auto_confirm: { type: 'boolean', description: '⚠️ CREDITS. false (default): prepare only. true: click Generate.', default: false },
         ratio: { type: 'string', description: '16:9 or 9:16.', default: '16:9' },
         duration: { type: 'string', description: '4s, 6s, 8s or 10s, where the model offers a choice. Veo 3.1 - Lite is fixed (8s). Omit to keep the model setting.' },

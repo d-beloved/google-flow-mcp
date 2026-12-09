@@ -15,7 +15,7 @@ const SHORTCUTS = {
   quality: 'Veo 3.1 - Quality', premium: 'Veo 3.1 - Quality',
   fast: 'Veo 3.1 - Fast', speed: 'Veo 3.1 - Fast',
   lite: 'Veo 3.1 - Lite', test: 'Veo 3.1 - Lite',
-  flash: 'Omni 1.1 Flash', simple: 'Omni 1.1 Flash', 'Omni Flash': 'Omni 1.1 Flash',
+  flash: 'Omni 1.2 Flash', simple: 'Omni 1.2 Flash', 'Omni Flash': 'Omni 1.2 Flash', 'Omni 1.1 Flash': 'Omni 1.2 Flash',
 };
 
 function selectVideoModel(requested) {
